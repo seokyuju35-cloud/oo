@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오목 게임</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f4f4f4;
+      height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      background: #deb887;
+      border: 4px solid #444;
+      border-radius: 8px;
+    }
+    h1 { margin-bottom: 10px; }
+    #turnInfo { margin-bottom: 15px; font-size: 18px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>오목 게임</h1>
+  <div id="turnInfo">현재 턴: 흑</div>
+  <canvas id="board" width="600" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+
+    const size = 19;
+    const cell = canvas.width / size;
+    const board = Array.from({ length: size }, () => Array(size).fill(0));
+
+    let turn = 1; // 1 = Black, 2 = White
+
+    // 바둑판 그리기
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < size; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cell / 2, cell / 2 + i * cell);
+        ctx.lineTo(canvas.width - cell / 2, cell / 2 + i * cell);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cell / 2 + i * cell, cell / 2);
+        ctx.lineTo(cell / 2 + i * cell, canvas.height - cell / 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawStone(x, y, color) {
+      ctx.beginPath();
+      ctx.arc(x, y, cell * 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function checkWin(r, c, player) {
+      const dirs = [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [1, -1]
+      ];
+
+      for (let [dr, dc] of dirs) {
+        let count = 1;
+        for (let i = 1; i < 5; i++) {
+          const nr = r + dr * i;
+          const nc = c + dc * i;
+          if (nr < 0 || nc < 0 || nr >= size || nc >= size) break;
+          if (board[nr][nc] !== player) break;
+          count++;
+        }
+        for (let i = 1; i < 5; i++) {
+          const nr = r - dr * i;
+          const nc = c - dc * i;
+          if (nr < 0 || nc < 0 || nr >= size || nc >= size) break;
+          if (board[nr][nc] !== player) break;
+          count++;
+        }
+        if (count >= 5) return true;
+      }
+      return false;
+    }
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const c = Math.round(x / cell - 0.5);
+      const r = Math.round(y / cell - 0.5);
+
+      if (r < 0 || c < 0 || r >= size || c >= size) return;
+      if (board[r][c] !== 0) return;
+
+      board[r][c] = turn;
+
+      const px = c * cell + cell / 2;
+      const py = r * cell + cell / 2;
+
+      drawStone(px, py, turn === 1 ? "black" : "white");
+
+      if (checkWin(r, c, turn)) {
+        alert((turn === 1 ? "흑" : "백") + " 승리!");
+        canvas.style.pointerEvents = "none";
+        return;
+      }
+
+      turn = turn === 1 ? 2 : 1;
+      document.getElementById("turnInfo").innerText = "현재 턴: " + (turn === 1 ? "흑" : "백");
+    });
+
+    drawBoard();
+  </script>
+</body>
+</html>
